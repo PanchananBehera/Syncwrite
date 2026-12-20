@@ -67,10 +67,10 @@ const server = new Server({
     }
   },
 
-  onConnect(data) {
+  async onConnect(data) {
     console.log(`[collab] 🔗 Client connected to doc: ${data.documentName}`);
   },
-  onDisconnect(data) {
+  async onDisconnect(data) {
     console.log(`[collab] ❌ Client disconnected from doc: ${data.documentName}`);
   },
 });
