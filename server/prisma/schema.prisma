@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum PermissionRole {
+  VIEW
+  EDIT
+}
+
+model User {
+  user_id       String       @id @default(uuid())
+  name          String
+  email         String       @unique
+  password_hash String
+  role          Role         @default(USER)
+  created_at    DateTime     @default(now())
+
+  documents     Document[]   @relation("DocumentOwner")
+  permissions   Permission[]
+  versions      Version[]
+  comments      Comment[]
+  audit_logs    AuditLog[]
+}
+
+model Document {
+  doc_id       String       @id @default(uuid())
+  title        String       @default("Untitled Document")
+  owner_id     String
+  owner        User         @relation("DocumentOwner", fields: [owner_id], references: [user_id])
+  yjs_state    Bytes?
+  created_at   DateTime     @default(now())
+  updated_at   DateTime     @updatedAt
+
+  permissions  Permission[]
+  versions     Version[]
+  comments     Comment[]
+  audit_logs   AuditLog[]
+}
+
+model Permission {
+  permission_id String          @id @default(uuid())
+  doc_id        String
+  document      Document        @relation(fields: [doc_id], references: [doc_id], onDelete: Cascade)
+  user_id       String?
+  user          User?           @relation(fields: [user_id], references: [user_id])
+  role          PermissionRole  @default(VIEW)
+  share_token   String?         @unique
+
+  @@unique([doc_id, user_id])
+}
+
+model Version {
+  version_id   String   @id @default(uuid())
+  doc_id       String
+  document     Document @relation(fields: [doc_id], references: [doc_id], onDelete: Cascade)
+  snapshot     Bytes
+  created_by   String
+  creator      User     @relation(fields: [created_by], references: [user_id])
+  created_at   DateTime @default(now())
+}
+
+model Comment {
+  comment_id String   @id @default(uuid())
+  doc_id     String
+  document   Document @relation(fields: [doc_id], references: [doc_id], onDelete: Cascade)
+  user_id    String
+  user       User     @relation(fields: [user_id], references: [user_id])
+  anchor     String
+  body       String
+  created_at DateTime @default(now())
+}
+
+model AuditLog {
+  log_id     String    @id @default(uuid())
+  user_id    String?
+  user       User?     @relation(fields: [user_id], references: [user_id])
+  doc_id     String?
+  document   Document? @relation(fields: [doc_id], references: [doc_id], onDelete: Cascade)
+  action     String
+  resource   String?
+  ip_address String?
+  timestamp  DateTime  @default(now())
+}
