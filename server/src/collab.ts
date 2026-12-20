@@ -6,8 +6,11 @@ import jwt from 'jsonwebtoken';
 
 const SECRET = process.env.JWT_SECRET || 'dev_secret';
 
+// ✅ Cloud-aware port (Render will inject this)
+const PORT = Number(process.env.PORT) || 1234;
+
 const server = new Server({
-  port: 1234,
+  port: PORT,
 
   async onAuthenticate({ token, documentName }) {
     if (!token) {
@@ -73,4 +76,4 @@ const server = new Server({
 });
 
 server.listen();
-console.log('⚡ SyncWrite Collab Server running on ws://localhost:1234');
+console.log(`⚡ SyncWrite Collab Server running on port ${PORT}`);
