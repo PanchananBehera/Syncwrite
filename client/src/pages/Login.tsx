@@ -18,11 +18,14 @@ export default function Login() {
     setLoading(true);
     setErr("");
     try {
-      const { data } = await api.post("/auth/login", { email, password });
+      const { data } = await api.post("/auth/login", { email: email.trim(), password });
       localStorage.setItem("syncwrite_token", data.token);
       nav("/dashboard");
     } catch (r: any) {
-      setErr(r.response?.data?.error || "Login failed");
+      setErr(
+        r.response?.data?.error ||
+          (!r.response ? "Unable to reach server. Please check your connection." : "Login failed")
+      );
     } finally {
       setLoading(false);
     }
@@ -82,6 +85,7 @@ export default function Login() {
               <div>
                 <label className="text-xs font-medium text-slate-400 mb-2 block">Email Address</label>
                 <input
+                  type="email"
                   className="w-full bg-slate-900/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
                   placeholder="xyz@gmail.com"
                   value={email}

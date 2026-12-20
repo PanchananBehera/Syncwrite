@@ -345,7 +345,7 @@ export default function Editor() {
     if (!docId) return;
     const token = localStorage.getItem('syncwrite_token');
     const hocuspocus = new HocuspocusProvider({
-      url: 'ws://localhost:1234',
+      url: import.meta.env.VITE_COLLAB_URL || 'ws://localhost:1234',
       name: docId,
       token: token || '',
       document: ydoc,

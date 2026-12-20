@@ -18,10 +18,13 @@ export default function Register() {
     setLoading(true);
     setErr("");
     try {
-      await api.post("/auth/register", { name, email, password });
+      await api.post("/auth/register", { name: name.trim(), email: email.trim(), password });
       nav("/");
     } catch (r: any) {
-      setErr(r.response?.data?.error || "Registration failed");
+      setErr(
+        r.response?.data?.error ||
+          (!r.response ? "Unable to reach server. Please check your connection." : "Registration failed")
+      );
     } finally {
       setLoading(false);
     }
@@ -67,11 +70,11 @@ export default function Register() {
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-400 mb-2 block">Email Address</label>
-                <input className="w-full bg-slate-900/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all" placeholder="xyz@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <input type="email" className="w-full bg-slate-900/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all" placeholder="xyz@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-400 mb-2 block">Password</label>
-                <input type="password" className="w-full bg-slate-900/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all" placeholder="min. 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <input type="password" minLength={8} className="w-full bg-slate-900/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all" placeholder="min. 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} required />
               </div>
               <button disabled={loading} className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold py-3 rounded-lg flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-500/20 disabled:opacity-50">
                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Create Account <UserPlus className="w-4 h-4" /></>}
