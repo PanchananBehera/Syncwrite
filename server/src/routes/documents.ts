@@ -6,6 +6,10 @@ import { requireAuth, AuthRequest } from "../middleware/auth";
 const router = Router();
 router.use(requireAuth);
 
+function getParam(value: string | string[]): string {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 async function getDocumentAccess(docId: string, userId: string) {
   const doc = await prisma.document.findUnique({ where: { doc_id: docId } });
   if (!doc) return { doc: null, isOwner: false, permission: null };
@@ -58,7 +62,7 @@ router.get("/", async (req: AuthRequest, res: Response) => {
 });
 
 router.patch("/:id", async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const id = getParam(req.params.id);
   const { title } = req.body;
   const userId = req.user!.userId;
 
@@ -79,7 +83,7 @@ router.patch("/:id", async (req: AuthRequest, res: Response) => {
 });
 
 router.delete("/:id", async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const id = getParam(req.params.id);
   const userId = req.user!.userId;
 
   const doc = await prisma.document.findUnique({ where: { doc_id: id } });
@@ -94,7 +98,7 @@ router.delete("/:id", async (req: AuthRequest, res: Response) => {
 });
 
 router.post("/:id/share", async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const id = getParam(req.params.id);
   const { email, role } = req.body;
   const userId = req.user!.userId;
 
@@ -125,7 +129,7 @@ router.post("/:id/share", async (req: AuthRequest, res: Response) => {
 });
 
 router.get("/:id/permissions", async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const id = getParam(req.params.id);
   const userId = req.user!.userId;
 
   const { doc, isOwner, permission } = await getDocumentAccess(id, userId);
@@ -146,7 +150,7 @@ router.get("/:id/permissions", async (req: AuthRequest, res: Response) => {
 });
 
 router.post("/:id/versions", async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const id = getParam(req.params.id);
   const { state } = req.body;
   const userId = req.user!.userId;
 
@@ -173,7 +177,7 @@ router.post("/:id/versions", async (req: AuthRequest, res: Response) => {
 });
 
 router.get("/:id/versions", async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const id = getParam(req.params.id);
   const userId = req.user!.userId;
 
   const { doc, isOwner, permission } = await getDocumentAccess(id, userId);
@@ -190,7 +194,8 @@ router.get("/:id/versions", async (req: AuthRequest, res: Response) => {
 });
 
 router.post("/:id/versions/:vid/restore", async (req: AuthRequest, res: Response) => {
-  const { id, vid } = req.params;
+  const id = getParam(req.params.id);
+  const vid = getParam(req.params.vid);
   const userId = req.user!.userId;
 
   const { doc, isOwner, permission } = await getDocumentAccess(id, userId);
