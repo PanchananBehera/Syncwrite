@@ -100,26 +100,34 @@ function Toolbar({ editor }: { editor: any }) {
 function SelectionBubble({ editor, ydoc, me }: { editor: any; ydoc: Y.Doc; me: { name: string; id: string } }) {
   useEditorTick(editor);
   if (!editor) return null;
+
+  const bubbleBtn = (active: boolean) =>
+    `p-2 rounded-lg transition-all ${
+      active
+        ? 'text-slate-900 bg-white/80 shadow-sm border border-white'
+        : 'text-white/90 hover:text-slate-900 hover:bg-white/60 border border-transparent'
+    }`;
+
   return (
-    <BubbleMenu editor={editor} tippyOptions={{ duration: 150 }}>
-      <div className="flex items-center gap-1 bg-[#0b1220] border border-white/10 rounded-xl px-2 py-1.5 shadow-2xl shadow-black/50 backdrop-blur">
-        <button title="Bold" className={btn(editor.isActive('bold'))} onClick={() => editor.chain().focus().toggleBold().run()}><Bold className="w-4 h-4" /></button>
-        <button title="Italic" className={btn(editor.isActive('italic'))} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic className="w-4 h-4" /></button>
-        <button title="Underline" className={btn(editor.isActive('underline'))} onClick={() => editor.chain().focus().toggleUnderline().run()}><UnderlineIcon className="w-4 h-4" /></button>
-        <button title="Strikethrough" className={btn(editor.isActive('strike'))} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough className="w-4 h-4" /></button>
-        <button title="Code" className={btn(editor.isActive('code'))} onClick={() => editor.chain().focus().toggleCode().run()}><span className="text-xs font-mono px-1">{'</>'}</span></button>
+    <BubbleMenu editor={editor} tippyOptions={{ duration: 150, maxWidth: 'none' }}>
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-0.5 w-max max-w-[95vw] bg-white/15 backdrop-blur-2xl border border-white/30 rounded-2xl px-2 py-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.45)] ring-1 ring-white/10">
+        <button title="Bold" className={bubbleBtn(editor.isActive('bold'))} onClick={() => editor.chain().focus().toggleBold().run()}><Bold className="w-4 h-4" /></button>
+        <button title="Italic" className={bubbleBtn(editor.isActive('italic'))} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic className="w-4 h-4" /></button>
+        <button title="Underline" className={bubbleBtn(editor.isActive('underline'))} onClick={() => editor.chain().focus().toggleUnderline().run()}><UnderlineIcon className="w-4 h-4" /></button>
+        <button title="Strikethrough" className={bubbleBtn(editor.isActive('strike'))} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough className="w-4 h-4" /></button>
+        <button title="Code" className={bubbleBtn(editor.isActive('code'))} onClick={() => editor.chain().focus().toggleCode().run()}><span className="text-xs font-mono px-1">{'</>'}</span></button>
 
-        <span className="w-px h-5 bg-white/10 mx-0.5" />
+        <span className="w-px h-5 bg-white/30 mx-1" />
 
-        <button title="Bullet list" className={btn(editor.isActive('bulletList'))} onClick={() => editor.chain().focus().toggleBulletList().run()}><List className="w-4 h-4" /></button>
-        <button title="Numbered list" className={btn(editor.isActive('orderedList'))} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered className="w-4 h-4" /></button>
-        <button title="Quote" className={btn(editor.isActive('blockquote'))} onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote className="w-4 h-4" /></button>
+        <button title="Bullet list" className={bubbleBtn(editor.isActive('bulletList'))} onClick={() => editor.chain().focus().toggleBulletList().run()}><List className="w-4 h-4" /></button>
+        <button title="Numbered list" className={bubbleBtn(editor.isActive('orderedList'))} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered className="w-4 h-4" /></button>
+        <button title="Quote" className={bubbleBtn(editor.isActive('blockquote'))} onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote className="w-4 h-4" /></button>
 
-        <span className="w-px h-5 bg-white/10 mx-0.5" />
+        <span className="w-px h-5 bg-white/30 mx-1" />
 
         <button
           title="Add Comment"
-          className={btn(false)}
+          className={bubbleBtn(false)}
           onClick={() => {
             const id = crypto.randomUUID();
             const text = window.prompt('Enter your comment:');
@@ -138,9 +146,9 @@ function SelectionBubble({ editor, ydoc, me }: { editor: any; ydoc: Y.Doc; me: {
           <MessageSquare className="w-4 h-4" />
         </button>
 
-        <span className="w-px h-5 bg-white/10 mx-0.5" />
+        <span className="w-px h-5 bg-white/30 mx-1" />
 
-        <button title="Clear formatting" className={btn(false)} onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}>
+        <button title="Clear formatting" className={bubbleBtn(false)} onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}>
           <span className="text-xs font-semibold px-1">Aa</span>
         </button>
       </div>
