@@ -61,6 +61,26 @@ router.get("/", async (req: AuthRequest, res: Response) => {
   return res.json(docs);
 });
 
+// FR: Documents shared with the current user (not owned by them)
+router.get("/shared-with-me", async (req: AuthRequest, res: Response) => {
+  const userId = req.user!.userId;
+
+  const perms = await prisma.permission.findMany({ where: { user_id: userId } });
+  const docIds = perms.map((p) => p.doc_id);
+  if (docIds.length === 0) return res.json([]);
+
+  const docs = await prisma.document.findMany({
+    where: { doc_id: { in: docIds }, owner_id: { not: userId } },
+    include: { owner: { select: { name: true, email: true } } },
+    orderBy: { updated_at: "desc" },
+  });
+
+  const roleMap: Record<string, string> = {};
+  perms.forEach((p) => (roleMap[p.doc_id] = p.role));
+
+  return res.json(docs.map((d) => ({ ...d, myRole: roleMap[d.doc_id] })));
+});
+
 router.patch("/:id", async (req: AuthRequest, res: Response) => {
   const id = getParam(req.params.id);
   const { title } = req.body;
