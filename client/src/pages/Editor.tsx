@@ -148,40 +148,65 @@ function SelectionBubble({ editor, ydoc, me }: { editor: any; ydoc: Y.Doc; me: {
   );
 }
 
-// ✅ Premium overlapping avatar stack — pulls real users from Yjs awareness
+// ✅ Premium overlapping avatar stack — live updates from Yjs awareness
 function AvatarStack({ provider }: { provider: HocuspocusProvider }) {
-  const states = provider.awareness?.getStates() ?? [];
-  const users = Array.from(states.values())
-    .map((s: any) => s?.user)
-    .filter(Boolean)
-    .slice(0, 4);
-  const overflow = (states?.size ?? 0) - users.length;
+  const [users, setUsers] = useState<any[]>([]);
+  const [totalCount, setTotalCount] = useState(1);
+
+  useEffect(() => {
+    const awareness = provider?.awareness;
+    if (!awareness) return;
+
+    const updateUsers = () => {
+      const states = awareness.getStates();
+      const list = Array.from(states.values())
+        .map((s: any) => s?.user)
+        .filter(Boolean);
+      setUsers(list);
+      setTotalCount(Math.max(states.size, 1));
+    };
+
+    awareness.on('change', updateUsers);
+    updateUsers();
+
+    return () => {
+      awareness.off('change', updateUsers);
+    };
+  }, [provider]);
+
+  const visibleUsers = users.slice(0, 4);
+  const overflow = Math.max(totalCount - visibleUsers.length, 0);
 
   return (
-    <div className="flex items-center -space-x-2">
-      {users.map((u: any, i: number) => (
-        <motion.div
-          key={u.name + i}
-          initial={{ opacity: 0, scale: 0.6, x: -6 }}
-          animate={{ opacity: 1, scale: 1, x: 0 }}
-          transition={{ delay: i * 0.06, type: 'spring', stiffness: 300, damping: 20 }}
-          whileHover={{ y: -3, scale: 1.08 }}
-          className="relative"
-          title={u.name}
-        >
-          <div
-            className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white ring-2 ring-[#020617]"
-            style={{ backgroundColor: u.color || '#6366f1', boxShadow: `0 0 10px ${u.color}55` }}
+    <div className="flex items-center gap-2">
+      <div className="flex items-center -space-x-2">
+        {visibleUsers.map((u: any, i: number) => (
+          <motion.div
+            key={(u.name || 'user') + i}
+            initial={{ opacity: 0, scale: 0.6, x: -6 }}
+            animate={{ opacity: 1, scale: 1, x: 0 }}
+            transition={{ delay: i * 0.06, type: 'spring', stiffness: 300, damping: 20 }}
+            whileHover={{ y: -3, scale: 1.08 }}
+            className="relative"
+            title={u.name}
           >
-            {u.name.charAt(0).toUpperCase()}
+            <div
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white ring-2 ring-[#020617]"
+              style={{ backgroundColor: u.color || '#6366f1', boxShadow: `0 0 10px ${u.color}55` }}
+            >
+              {u.name.charAt(0).toUpperCase()}
+            </div>
+          </motion.div>
+        ))}
+        {overflow > 0 && (
+          <div className="w-7 h-7 rounded-full bg-slate-700 ring-2 ring-[#020617] flex items-center justify-center text-[10px] font-semibold text-slate-300">
+            +{overflow}
           </div>
-        </motion.div>
-      ))}
-      {overflow > 0 && (
-        <div className="w-7 h-7 rounded-full bg-slate-700 ring-2 ring-[#020617] flex items-center justify-center text-[10px] font-semibold text-slate-300">
-          +{overflow}
-        </div>
-      )}
+        )}
+      </div>
+      <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+        {totalCount} active
+      </span>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, UserPlus, Eye, Edit3, Loader2 } from 'lucide-react';
+import { X, UserPlus, Eye, Edit3, Loader2, Link2, Check } from 'lucide-react';
 import api from '../lib/api';
 
 interface ShareModalProps {
@@ -16,6 +16,19 @@ export default function ShareModal({ docId, isOpen, onClose, onShared }: ShareMo
   const [isOwner, setIsOwner] = useState(false);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const inviteLink = `${window.location.origin}/editor/${docId}`;
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setMsg('Could not copy link');
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -95,6 +108,13 @@ export default function ShareModal({ docId, isOpen, onClose, onShared }: ShareMo
               className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold py-2.5 rounded-lg flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><UserPlus className="w-4 h-4" /> Share</>}
+            </button>
+            <button
+              type="button"
+              onClick={copyLink}
+              className="w-full mt-2 bg-slate-700 hover:bg-slate-600 text-white font-medium py-2.5 rounded-lg transition flex items-center justify-center gap-2"
+            >
+              {copied ? <><Check className="w-4 h-4 text-emerald-400" /> Invite Link Copied!</> : <><Link2 className="w-4 h-4" /> Copy Invite Link</>}
             </button>
             {msg && <p className={`text-sm text-center ${msg === 'Shared successfully!' ? 'text-green-400' : 'text-red-400'}`}>{msg}</p>}
           </form>
