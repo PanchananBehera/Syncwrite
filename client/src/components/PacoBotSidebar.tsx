@@ -8,6 +8,7 @@ interface PacoBotProps {
 
 export default function PacoBotSidebar({ editor }: PacoBotProps) {
   const [response, setResponse] = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState('');
   const [speaking, setSpeaking] = useState(false);
 
@@ -18,16 +19,22 @@ export default function PacoBotSidebar({ editor }: PacoBotProps) {
   };
 
   const handleAction = async (action: string) => {
+    const text = (action === 'SUMMARIZE' || action === 'GRAMMAR' ? getDocText() : getSelectedText()).trim();
+    if (!text) {
+      setResponse('');
+      setError('Please select some text or type in the document first.');
+      return;
+    }
+
     setLoading(action);
     setResponse('');
+    setError('');
     try {
-      const text = action === 'SUMMARIZE' || action === 'GRAMMAR' ? getDocText() : getSelectedText();
-      if (!text) return alert('Please select some text or type in the document first!');
-
       const res = await api.post('/ai/generate', { action, text });
       setResponse(res.data.text);
-    } catch {
-      setResponse('Error: Could not reach SyncWrite AI.');
+    } catch (err: any) {
+      const serverMessage = err?.response?.data?.error;
+      setError(serverMessage || 'Could not reach SyncWrite AI. Make sure the API server is running.');
     } finally {
       setLoading('');
     }
@@ -95,7 +102,11 @@ export default function PacoBotSidebar({ editor }: PacoBotProps) {
       </div>
 
       <div className="flex-1 p-4 overflow-y-auto">
-        {response ? (
+        {error ? (
+          <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-sm text-red-300 whitespace-pre-wrap">
+            {error}
+          </div>
+        ) : response ? (
           <div className="space-y-3">
             <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-lg p-3 text-sm text-slate-200 whitespace-pre-wrap">
               {response}

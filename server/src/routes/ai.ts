@@ -6,8 +6,7 @@ import { logEvent } from "../lib/audit";
 const router = Router();
 router.use(requireAuth);
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
-const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash-lite" });
+const DEFAULT_MODEL = "gemini-2.5-flash";
 
 const PROMPTS: Record<string, (text: string) => string> = {
   SUMMARIZE: (text) => `Summarize the following text concisely in bullet points:\n\n${text}`,
@@ -19,7 +18,7 @@ router.post("/generate", async (req: AuthRequest, res: Response) => {
   const { action, text } = req.body;
   const userId = req.user!.userId;
 
-  if (!text || typeof text !== "string") {
+  if (!text || typeof text !== "string" || !text.trim()) {
     return res.status(400).json({ error: "No text provided" });
   }
   const buildPrompt = PROMPTS[action];
@@ -27,15 +26,42 @@ router.post("/generate", async (req: AuthRequest, res: Response) => {
     return res.status(400).json({ error: "Invalid action" });
   }
 
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return res.status(503).json({
+      error: "SyncWrite AI is not configured. Missing GEMINI_API_KEY on the server.",
+    });
+  }
+
+  const modelName = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+
   try {
-    const result = await model.generateContent(buildPrompt(text));
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: modelName });
+    const result = await model.generateContent(buildPrompt(text.trim()));
     const aiText = result.response.text();
 
     await logEvent(userId, `AI_${action}`, null, req.ip);
     return res.json({ text: aiText });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Gemini Error:", error);
-    return res.status(500).json({ error: "AI generation failed" });
+    const status = error?.status || error?.response?.status;
+    if (status === 429) {
+      return res.status(429).json({
+        error: "AI rate limit reached. Please try again in a moment.",
+      });
+    }
+    if (status === 401 || status === 403) {
+      return res.status(502).json({
+        error: "Invalid or unauthorized Gemini API key on the server.",
+      });
+    }
+    if (status === 404) {
+      return res.status(502).json({
+        error: `Configured Gemini model "${modelName}" was not found.`,
+      });
+    }
+    return res.status(500).json({ error: "AI generation failed. Please try again." });
   }
 });
 
