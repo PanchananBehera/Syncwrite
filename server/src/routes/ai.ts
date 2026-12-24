@@ -6,7 +6,7 @@ import { logEvent } from "../lib/audit";
 const router = Router();
 router.use(requireAuth);
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-2.0-flash";
 
 const PROMPTS: Record<string, (text: string) => string> = {
   SUMMARIZE: (text) => `Summarize the following text concisely in bullet points:\n\n${text}`,
