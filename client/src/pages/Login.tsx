@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, Loader2, Eye, EyeOff } from "lucide-react";
 import api from "../lib/api";
-import SyncWriteLogo from "../components/SyncWriteLogo";
+import SyncWriteLogo, { SyncWriteIcon } from "../components/SyncWriteLogo";
 
 export default function Login() {
   const nav = useNavigate();
@@ -72,6 +72,29 @@ export default function Login() {
           className="w-full max-w-md"
         >
           <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-8 shadow-2xl">
+            <div className="flex items-center gap-3.5 mb-6 pb-5 border-b border-white/10">
+              <motion.div
+                initial={{ rotate: -8, scale: 0.9 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                className="relative shrink-0"
+              >
+                <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-[#7B5CFF] via-purple-500 to-[#1DE9B6] opacity-55 blur-md" />
+                <div className="relative p-1 rounded-2xl bg-slate-950/80 border border-white/15">
+                  <SyncWriteIcon size={36} />
+                </div>
+              </motion.div>
+              <div className="flex flex-col leading-none">
+                <span className="text-lg font-bold tracking-tight">
+                  <span className="text-[#7B5CFF]">Sync</span>
+                  <span className="text-white">write</span>
+                </span>
+                <span className="text-[11px] font-mono tracking-wide text-slate-400 mt-1">
+                  Write together, in sync
+                </span>
+              </div>
+            </div>
+
             <h2 className="text-2xl font-bold mb-2">Welcome back</h2>
             <p className="text-slate-400 text-sm mb-8">Enter your credentials to access your workspace.</p>
 

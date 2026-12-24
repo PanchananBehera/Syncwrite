@@ -74,8 +74,19 @@ export default function PacoBotSidebar({ editor }: PacoBotProps) {
     }
   };
 
+  const HEADING_COLORS = [
+    { dot: 'bg-cyan-400', text: 'text-cyan-300' },
+    { dot: 'bg-violet-400', text: 'text-violet-300' },
+    { dot: 'bg-emerald-400', text: 'text-emerald-300' },
+    { dot: 'bg-amber-400', text: 'text-amber-300' },
+    { dot: 'bg-rose-400', text: 'text-rose-300' },
+    { dot: 'bg-sky-400', text: 'text-sky-300' },
+  ];
+
   const renderFormattedResponse = (text: string) => {
     const lines = text.split('\n').filter((line) => line.trim() !== '');
+    let bulletIndex = 0;
+
     return (
       <div className="space-y-2.5 text-sm leading-relaxed text-slate-200">
         {lines.map((rawLine, idx) => {
@@ -86,13 +97,16 @@ export default function PacoBotSidebar({ editor }: PacoBotProps) {
           const hasLabel = isBullet && colonIdx > 0 && colonIdx < 36;
 
           if (isBullet) {
+            const palette = HEADING_COLORS[bulletIndex % HEADING_COLORS.length];
+            bulletIndex += 1;
+
             return (
               <div key={idx} className="flex items-start gap-2.5">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${palette.dot}`} />
                 <p className="flex-1">
                   {hasLabel ? (
                     <>
-                      <span className="font-semibold text-white">
+                      <span className={`font-semibold ${palette.text}`}>
                         {content.slice(0, colonIdx + 1)}
                       </span>
                       {content.slice(colonIdx + 1)}
