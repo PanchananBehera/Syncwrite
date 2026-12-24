@@ -6,7 +6,8 @@ import { logEvent } from "../lib/audit";
 const router = Router();
 router.use(requireAuth);
 
-const DEFAULT_MODEL = "gemini-2.0-flash";
+const DEFAULT_MODEL = "gemini-2.5-flash";
+const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash-lite"];
 
 const PROMPTS: Record<string, (text: string) => string> = {
   SUMMARIZE: (text) => `Summarize the following text concisely in bullet points:\n\n${text}`,
@@ -33,36 +34,55 @@ router.post("/generate", async (req: AuthRequest, res: Response) => {
     });
   }
 
-  const modelName = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const configuredModel = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const candidateModels = [
+    configuredModel,
+    ...FALLBACK_MODELS.filter((m) => m !== configuredModel),
+  ];
 
-  try {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: modelName });
-    const result = await model.generateContent(buildPrompt(text.trim()));
-    const aiText = result.response.text();
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const prompt = buildPrompt(text.trim());
+  let lastError: any = null;
+  let lastModel = configuredModel;
 
-    await logEvent(userId, `AI_${action}`, null, req.ip);
-    return res.json({ text: aiText });
-  } catch (error: any) {
-    console.error("Gemini Error:", error);
-    const status = error?.status || error?.response?.status;
-    if (status === 429) {
-      return res.status(429).json({
-        error: "AI rate limit reached. Please try again in a moment.",
-      });
+  for (const modelName of candidateModels) {
+    lastModel = modelName;
+    try {
+      const model = genAI.getGenerativeModel({ model: modelName });
+      const result = await model.generateContent(prompt);
+      const aiText = result.response.text();
+
+      await logEvent(userId, `AI_${action}`, null, req.ip);
+      return res.json({ text: aiText });
+    } catch (error: any) {
+      lastError = error;
+      const status = error?.status || error?.response?.status;
+      if (status === 404) {
+        console.warn(`Gemini model "${modelName}" returned 404, trying fallback...`);
+        continue;
+      }
+      break;
     }
-    if (status === 401 || status === 403) {
-      return res.status(502).json({
-        error: "Invalid or unauthorized Gemini API key on the server.",
-      });
-    }
-    if (status === 404) {
-      return res.status(502).json({
-        error: `Configured Gemini model "${modelName}" was not found.`,
-      });
-    }
-    return res.status(500).json({ error: "AI generation failed. Please try again." });
   }
+
+  console.error("Gemini Error:", lastError);
+  const status = lastError?.status || lastError?.response?.status;
+  if (status === 429) {
+    return res.status(429).json({
+      error: "AI rate limit reached. Please try again in a moment.",
+    });
+  }
+  if (status === 401 || status === 403) {
+    return res.status(502).json({
+      error: "Invalid or unauthorized Gemini API key on the server.",
+    });
+  }
+  if (status === 404) {
+    return res.status(502).json({
+      error: `Configured Gemini model "${lastModel}" was not found.`,
+    });
+  }
+  return res.status(500).json({ error: "AI generation failed. Please try again." });
 });
 
 export default router;
