@@ -22,8 +22,6 @@ import { CommentMark } from '../lib/CommentMark';
 import CommentSidebar from '../components/CommentSidebar';
 import VersionHistoryModal from '../components/VersionHistoryModal';
 import PacoBotSidebar from '../components/PacoBotSidebar';
-import { IndexeddbPersistence } from 'y-indexeddb';
-import { WifiOff } from 'lucide-react';
 
 function colorFromId(s: string): string {
   const palette = ['#8b5cf6','#22c55e','#f59e0b','#ef4444','#06b6d4','#ec4899','#14b8a6','#3b82f6','#a855f7','#84cc16','#f97316','#e11d48'];
@@ -311,7 +309,7 @@ function EditorInner({
           )}
 
           {/* Viewer read-only badge */}
-          {myRole === 'VIEWER' && (
+          {(myRole === 'VIEWER' || myRole === 'VIEW') && (
             <div className="flex items-center gap-2 bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg border border-white/10">
               <Lock className="w-3 h-3" /> Read Only
             </div>
@@ -351,7 +349,7 @@ function EditorInner({
         {showPacoBot ? (
           <PacoBotSidebar editor={editor} />
         ) : (
-          <CommentSidebar ydoc={ydoc} me={me} colorFromId={colorFromId} />
+          <CommentSidebar ydoc={ydoc} me={me} />
         )}
       </main>
     </div>
