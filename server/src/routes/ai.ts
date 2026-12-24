@@ -25,7 +25,11 @@ async function discoverAvailableModels(apiKey: string): Promise<string[]> {
           Array.isArray(m.supportedGenerationMethods) &&
           m.supportedGenerationMethods.includes("generateContent")
       )
-      .map((m) => (m.name as string).replace(/^models\//, ""));
+      .map((m) => (m.name as string).replace(/^models\//, ""))
+      .filter(
+        (name) =>
+          !/tts|image|audio|live|embedding|robotics|computer-use/i.test(name)
+      );
 
     // Prefer flash models first, then any other generateContent-capable model
     return [
@@ -129,7 +133,15 @@ router.post("/generate", async (req: AuthRequest, res: Response) => {
       error: `Configured Gemini model "${lastModel}" was not found.`,
     });
   }
-  return res.status(500).json({ error: "AI generation failed. Please try again." });
+  const detail =
+    typeof lastError?.message === "string"
+      ? lastError.message.replace(apiKey, "[REDACTED]").slice(0, 200)
+      : "";
+  return res.status(500).json({
+    error: detail
+      ? `AI generation failed (${lastModel}): ${detail}`
+      : "AI generation failed. Please try again.",
+  });
 });
 
 export default router;
