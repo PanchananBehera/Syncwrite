@@ -47,10 +47,23 @@ async function discoverAvailableModels(apiKey: string): Promise<string[]> {
 }
 
 const PROMPTS: Record<string, (text: string) => string> = {
-  SUMMARIZE: (text) => `Summarize the following text concisely in bullet points:\n\n${text}`,
-  REWRITE: (text) => `Rewrite the following text to sound more professional and clear, keeping the original meaning:\n\n${text}`,
-  GRAMMAR: (text) => `Fix all grammar and spelling errors in the following text. Return ONLY the corrected text, no explanations:\n\n${text}`,
+  SUMMARIZE: (text) =>
+    `Summarize the following text concisely using plain "• " bullet points (for example: "• Key Point: ..."). Do NOT use markdown asterisks (* or **), hashtags (#), or introductory filler:\n\n${text}`,
+  REWRITE: (text) =>
+    `Rewrite the following text to sound more professional and clear, keeping the original meaning. Return ONLY the rewritten text with no markdown asterisks (* or **) and no introductory text:\n\n${text}`,
+  GRAMMAR: (text) =>
+    `Fix all grammar and spelling errors in the following text. Return ONLY the corrected text with no markdown asterisks (* or **) and no explanations:\n\n${text}`,
 };
+
+function cleanAiOutput(raw: string): string {
+  return raw
+    .replace(/^\s*[*•-]\s+/gm, "• ")
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/\*(.*?)\*/g, "$1")
+    .replace(/\*/g, "")
+    .replace(/^#{1,6}\s+/gm, "")
+    .trim();
+}
 
 router.post("/generate", async (req: AuthRequest, res: Response) => {
   const { action, text } = req.body;
@@ -120,7 +133,7 @@ router.post("/generate", async (req: AuthRequest, res: Response) => {
 
   if (aiText !== null) {
     void logEvent(userId, `AI_${action}`, null, req.ip);
-    return res.json({ text: aiText });
+    return res.json({ text: cleanAiOutput(aiText) });
   }
 
   console.error("Gemini Error:", lastError);

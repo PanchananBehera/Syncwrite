@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bot, Sparkles, BookOpen, CheckCircle, Volume2, Square, Loader2, FileText } from 'lucide-react';
+import { Bot, Sparkles, BookOpen, CheckCircle, Volume2, Square, Loader2, FileText, Copy, Check } from 'lucide-react';
 import api from '../lib/api';
 
 interface PacoBotProps {
@@ -11,6 +11,7 @@ export default function PacoBotSidebar({ editor }: PacoBotProps) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState('');
   const [speaking, setSpeaking] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const getDocText = () => editor?.getText() || '';
   const getSelectedText = () => {
@@ -62,6 +63,58 @@ export default function PacoBotSidebar({ editor }: PacoBotProps) {
     editor.chain().focus().insertContent(response + '\n\n').run();
   };
 
+  const copyResponse = async () => {
+    if (!response) return;
+    try {
+      await navigator.clipboard.writeText(response);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore clipboard errors on non-secure origins
+    }
+  };
+
+  const renderFormattedResponse = (text: string) => {
+    const lines = text.split('\n').filter((line) => line.trim() !== '');
+    return (
+      <div className="space-y-2.5 text-sm leading-relaxed text-slate-200">
+        {lines.map((rawLine, idx) => {
+          const line = rawLine.trim();
+          const isBullet = line.startsWith('• ');
+          const content = isBullet ? line.slice(2).trim() : line;
+          const colonIdx = content.indexOf(':');
+          const hasLabel = isBullet && colonIdx > 0 && colonIdx < 36;
+
+          if (isBullet) {
+            return (
+              <div key={idx} className="flex items-start gap-2.5">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                <p className="flex-1">
+                  {hasLabel ? (
+                    <>
+                      <span className="font-semibold text-white">
+                        {content.slice(0, colonIdx + 1)}
+                      </span>
+                      {content.slice(colonIdx + 1)}
+                    </>
+                  ) : (
+                    content
+                  )}
+                </p>
+              </div>
+            );
+          }
+
+          return (
+            <p key={idx} className="text-slate-200">
+              {content}
+            </p>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <div className="w-80 border-l border-white/10 bg-[#020617] flex flex-col h-full">
       <div className="p-4 border-b border-white/10 flex items-center gap-2">
@@ -108,11 +161,11 @@ export default function PacoBotSidebar({ editor }: PacoBotProps) {
           </div>
         ) : response ? (
           <div className="space-y-3">
-            <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-lg p-3 text-sm text-slate-200 whitespace-pre-wrap">
-              {response}
+            <div className="bg-slate-900/70 border border-indigo-500/25 rounded-xl p-4 shadow-inner">
+              {renderFormattedResponse(response)}
             </div>
             <div className="flex gap-2">
-              <button onClick={speak} disabled={speaking} className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-indigo-600 text-white text-xs py-2 rounded-lg transition">
+              <button onClick={speak} disabled={speaking} className="flex-1 flex items-center justify-center gap-2 bg-slate-800 hover:bg-indigo-600 text-white text-xs font-medium py-2 rounded-lg transition">
                 {speaking ? <Square className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
                 {speaking ? 'Speaking...' : 'Read Aloud'}
               </button>
@@ -121,6 +174,9 @@ export default function PacoBotSidebar({ editor }: PacoBotProps) {
                   Stop
                 </button>
               )}
+              <button onClick={copyResponse} className="flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-indigo-600 text-white text-xs py-2 px-3 rounded-lg transition" title="Copy response">
+                {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              </button>
               <button onClick={insertIntoDoc} className="flex items-center justify-center gap-2 bg-slate-800 hover:bg-indigo-600 text-white text-xs py-2 px-3 rounded-lg transition" title="Insert into doc">
                 <FileText className="w-3 h-3" />
               </button>
