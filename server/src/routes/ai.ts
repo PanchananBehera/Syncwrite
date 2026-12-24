@@ -7,7 +7,36 @@ const router = Router();
 router.use(requireAuth);
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
-const FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash-lite"];
+let cachedWorkingModel: string | null = null;
+
+async function discoverAvailableModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+    };
+    const usable = (data.models || [])
+      .filter(
+        (m) =>
+          typeof m.name === "string" &&
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes("generateContent")
+      )
+      .map((m) => (m.name as string).replace(/^models\//, ""));
+
+    // Prefer flash models first, then any other generateContent-capable model
+    return [
+      ...usable.filter((n) => n.toLowerCase().includes("flash")),
+      ...usable.filter((n) => !n.toLowerCase().includes("flash")),
+    ];
+  } catch (err) {
+    console.warn("Failed to list Gemini models:", err);
+    return [];
+  }
+}
 
 const PROMPTS: Record<string, (text: string) => string> = {
   SUMMARIZE: (text) => `Summarize the following text concisely in bullet points:\n\n${text}`,
@@ -35,34 +64,52 @@ router.post("/generate", async (req: AuthRequest, res: Response) => {
   }
 
   const configuredModel = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
-  const candidateModels = [
+  const initialCandidates = [
+    ...(cachedWorkingModel ? [cachedWorkingModel] : []),
     configuredModel,
-    ...FALLBACK_MODELS.filter((m) => m !== configuredModel),
-  ];
+  ].filter((m, i, arr) => arr.indexOf(m) === i);
 
   const genAI = new GoogleGenerativeAI(apiKey);
   const prompt = buildPrompt(text.trim());
   let lastError: any = null;
   let lastModel = configuredModel;
+  let tried = new Set<string>();
 
-  for (const modelName of candidateModels) {
-    lastModel = modelName;
-    try {
-      const model = genAI.getGenerativeModel({ model: modelName });
-      const result = await model.generateContent(prompt);
-      const aiText = result.response.text();
-
-      await logEvent(userId, `AI_${action}`, null, req.ip);
-      return res.json({ text: aiText });
-    } catch (error: any) {
-      lastError = error;
-      const status = error?.status || error?.response?.status;
-      if (status === 404) {
-        console.warn(`Gemini model "${modelName}" returned 404, trying fallback...`);
-        continue;
+  const tryModels = async (models: string[]): Promise<string | null> => {
+    for (const modelName of models) {
+      if (tried.has(modelName)) continue;
+      tried.add(modelName);
+      lastModel = modelName;
+      try {
+        const model = genAI.getGenerativeModel({ model: modelName });
+        const result = await model.generateContent(prompt);
+        cachedWorkingModel = modelName;
+        return result.response.text();
+      } catch (error: any) {
+        lastError = error;
+        const status = error?.status || error?.response?.status;
+        if (status === 404) {
+          console.warn(`Gemini model "${modelName}" returned 404, trying fallback...`);
+          continue;
+        }
+        return null;
       }
-      break;
     }
+    return null;
+  };
+
+  let aiText = await tryModels(initialCandidates);
+  const firstStatus = lastError?.status || lastError?.response?.status;
+  if (aiText === null && firstStatus === 404) {
+    const discovered = await discoverAvailableModels(apiKey);
+    if (discovered.length > 0) {
+      aiText = await tryModels(discovered);
+    }
+  }
+
+  if (aiText !== null) {
+    await logEvent(userId, `AI_${action}`, null, req.ip);
+    return res.json({ text: aiText });
   }
 
   console.error("Gemini Error:", lastError);
