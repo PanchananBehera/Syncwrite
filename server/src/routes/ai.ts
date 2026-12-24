@@ -48,7 +48,7 @@ async function discoverAvailableModels(apiKey: string): Promise<string[]> {
 
 const PROMPTS: Record<string, (text: string) => string> = {
   SUMMARIZE: (text) =>
-    `Summarize the following text concisely using plain "• " bullet points (for example: "• Key Point: ..."). Do NOT use markdown asterisks (* or **), hashtags (#), or introductory filler:\n\n${text}`,
+    `Summarize the following text concisely using plain "• " bullet points. Start each bullet with a unique, specific 1-3 word topic heading relevant to that point followed by a colon (for example: "• Overview:", "• Direction:", "• Music:", "• Takeaway:"). Never use generic labels like "Key Point:", markdown asterisks (* or **), hashtags (#), or introductory filler:\n\n${text}`,
   REWRITE: (text) =>
     `Rewrite the following text to sound more professional and clear, keeping the original meaning. Return ONLY the rewritten text with no markdown asterisks (* or **) and no introductory text:\n\n${text}`,
   GRAMMAR: (text) =>
