@@ -31,11 +31,15 @@ async function discoverAvailableModels(apiKey: string): Promise<string[]> {
           !/tts|image|audio|live|embedding|robotics|computer-use/i.test(name)
       );
 
-    // Prefer flash models first, then any other generateContent-capable model
-    return [
-      ...usable.filter((n) => n.toLowerCase().includes("flash")),
-      ...usable.filter((n) => !n.toLowerCase().includes("flash")),
-    ];
+    // Prefer fastest models first: flash-lite -> stable flash -> other flash -> remaining
+    const score = (name: string) => {
+      const lower = name.toLowerCase();
+      const isPreview = /preview|exp/.test(lower) ? 1 : 0;
+      if (lower.includes("flash-lite")) return 0 + isPreview;
+      if (lower.includes("flash")) return 2 + isPreview;
+      return 4 + isPreview;
+    };
+    return [...usable].sort((a, b) => score(a) - score(b));
   } catch (err) {
     console.warn("Failed to list Gemini models:", err);
     return [];
@@ -85,7 +89,10 @@ router.post("/generate", async (req: AuthRequest, res: Response) => {
       tried.add(modelName);
       lastModel = modelName;
       try {
-        const model = genAI.getGenerativeModel({ model: modelName });
+        const model = genAI.getGenerativeModel({
+          model: modelName,
+          generationConfig: { maxOutputTokens: 1024, temperature: 0.4 },
+        });
         const result = await model.generateContent(prompt);
         cachedWorkingModel = modelName;
         return result.response.text();
@@ -112,7 +119,7 @@ router.post("/generate", async (req: AuthRequest, res: Response) => {
   }
 
   if (aiText !== null) {
-    await logEvent(userId, `AI_${action}`, null, req.ip);
+    void logEvent(userId, `AI_${action}`, null, req.ip);
     return res.json({ text: aiText });
   }
 
